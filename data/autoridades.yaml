@@ -1,0 +1,116 @@
+# Arquivo: autoridades.yaml
+# Dados baseados em informações públicas.
+
+executivo:
+  prefeito:
+    nome: "Ricardo Muniz Ventura"
+    cargo: "Prefeito Municipal"
+  Vice_prefeito:
+    nome: "Exercido pelo Presidente da Câmara de Vereadores, conforme Legislação Municipal." 
+secretarios:
+  - nome: "Eduardo Schmitt"
+    secretaria: "Secretaria de Administração e Finanças"
+    sigla: "SEPAF"
+
+  - nome: "Ditmar Alfonso Zimath"
+    secretaria: "Secretaria de Assuntos Interinstitucionais e Planejamento Estratégico"
+    sigla: "SEAI"
+    area: "Gestão e Planejamento Estratégico"
+    
+  - nome: "Juliana Pinto"
+    secretaria: "Secretaria de Inclusão e Desenvolvimento Social"
+    sigla: "SEIDES"
+    area: "Assistência Social"
+
+  - nome: "Willian José de Souza"
+    secretaria: "Secretaria de Desenvolvimento Econômico e Receita"
+    sigla: "SDER"
+    area: "Desenvolvimento Econômico"
+
+  - nome: "Ana Paula Rudolf"
+    secretaria: "Secretaria de Educação"
+    sigla: "SED"
+    area: "Educação"
+
+  - nome: "Roberto Melentino Ferreira"
+    secretaria: "Secretaria de Infraestrutura"
+    sigla: "SEINFRA"
+    area: "Obras"
+
+  - nome: "Gilmar Germano Jacobowski"
+    secretaria: "Secretaria de Planejamento Territorial, Mobilidade e Habitação"
+    sigla: "SEPLAN"
+    area: "Planejamento Urbano"
+
+  - nome: "Sandra Kasai"
+    secretaria: "Secretaria de Saúde"
+    sigla: "SESA"
+    area: "Saúde"
+
+  - nome: "Rodrigo Sabino Soares"
+    secretaria: "Procuradoria Geral do Município"
+    sigla: "PGM"
+    area: "Jurídico"
+
+  - nome: "Jan Ullrich"
+    secretaria: "Secretaria de Gestão e Controle"
+    sigla: "SGC"
+    area: "Gestão"
+
+  - nome: "Lorival Kempner"
+    secretaria: "Secretaria de Agricultura e Pesca"
+    sigla: "SEAP"
+    area: "Agricultura"
+
+  - nome: "Ricardo Echelmeier"
+    secretaria: "Secretaria de Comunicação"
+    sigla: "SECOM"
+    area: "Comunicação"
+
+  - nome: "Luciano Maibuk"
+    secretaria: "Secretaria de Turismo"
+    sigla: "SETUR"
+    area: "Turismo"
+
+  - nome: "Marcos Venício Montagna"
+    secretaria: "Superintendente da Fundação Cultural"
+    sigla: "FCN"
+    area: "Cultura"
+
+  - nome: "Frederico Nakui"
+    secretaria: "Superintendente da Fundação de Esportes"
+    sigla: "FME"
+    area: "Esporte"
+    
+  - nome: "Diego Dias"
+    secretaria: "Superintendente do Instituto Ambiental (IAN)"
+    sigla: "IAN"
+    area: "Meio Ambiente"
+
+  - nome: "Fernando Oliveira da Fonseca"
+    secretaria: "Secretaria de Agua e Saneamento Básico"
+    sigla: "SASAN"
+    area: "Água e Saneamento básico"
+
+  
+  - nome: "Fabiano Straube de Souza"
+    secretaria: "Secretaria de Proteção e Cuidado Animal"
+    sigla: "SPCA"
+    area: "Cuidado Animal"
+
+  - nome: "Raimundo Cristofolini"
+    secretaria: "Secretaria de Segurança e Defesa do Cidadão"
+    sigla: "SESEG"
+    area: "Segurança e Transito"
+
+  - nome: "Magali Nunes Inacio"
+    secretaria: "Superintendente da Fundação Municipal de Vigilância e Transito"
+    sigla: "NAVETRAN"
+    area: "Segurança e Transito"
+
+  - nome: "Igor Fretta Nogueira de Lima"
+    secretaria: "Diretor Presidente da Navegantesprev
+    sigla: "NAVEGANTESPREV"
+    area: "Previdencia"
+
+
