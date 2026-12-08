@@ -241,6 +241,39 @@
             box-shadow: 0 0 8px var(--success);
         }
 
+        .header-right-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .whatsapp-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: #25D366;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            font-size: 0.8rem;
+            box-shadow: 0 3px 10px rgba(37, 211, 102, 0.28);
+            transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+
+        .whatsapp-btn:hover {
+            background: #1ebe5d;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(37, 211, 102, 0.38);
+        }
+
+        .whatsapp-btn i {
+            font-size: 1rem;
+        }
+
         .quota-badge {
             font-size: 0.8rem;
             background: var(--accent-blue);
@@ -541,7 +574,16 @@
                     <span class="status-dot"></span>
                     Assistente Oficial • Base Navegantes/SC (Gemini 3.8 Flash)
                 </div>
-                <span class="quota-badge" id="quotaBadge">Demonstração aberta (8 consultas/sessão)</span>
+                <div class="header-right-actions">
+                    <a href="https://wa.me/554791547913?text=Ol%C3%A1%2C%20vim%20pelo%20site%20Fala%20Cidade" 
+                       target="_blank" 
+                       rel="noopener noreferrer" 
+                       class="whatsapp-btn"
+                       title="Canal Oficial Verificado Meta Cloud API">
+                        <i class="fab fa-whatsapp"></i> WhatsApp Oficial
+                    </a>
+                    <span class="quota-badge" id="quotaBadge">Demonstração aberta (8 consultas/sessão)</span>
+                </div>
             </div>
 
             <div class="chat-messages" id="chatMessages">
