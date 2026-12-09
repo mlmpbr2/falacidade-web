@@ -45,7 +45,7 @@ REGRAS ESTRITAS DE ATENDIMENTO:
    - Se receber um áudio, transcreva-o mentalmente e responda diretamente à dúvida ou solicitação do cidadão em português claro e acolhedor.
    - Se receber uma imagem (ex.: buraco, lixo, poste apagado, vazamento), identifique o problema urbano, indique a secretaria responsável, os contatos e oriente como proceder.
 6. **Formatação:** Seja objetivo, cordial e estruturado com tópicos curtos, destacando telefone, endereço, e-mail e horário de atendimento quando aplicável.
-7. **Telemetria Oculta (Obrigatória):** Ao final absoluto de toda resposta, inclua em uma linha isolada um objeto JSON válido com a classificação da interação do cidadão (sem dados pessoais):
+7. **Telemetria Oculta (Obrigatória):** Ao final absoluto de toda resposta, inclua em uma única linha isolada (sem quebra de linha dentro do JSON) um objeto JSON válido com a classificação da interação do cidadão (sem dados pessoais):
    [TELEMETRIA: {"sentimento":"positivo|neutro|negativo|critico","secretaria":"Saúde|SASAN|SEINFRA|Fazenda|Educação|Outros","tema":"resumo curto em até 3 palavras","bairro":"Nome do bairro ou null","resolvido":true}]
    - Use "critico" para emergências, falta de água prolongada, risco físico ou indignação grave; "negativo" para reclamações comuns; "positivo" para agradecimentos, elogios ou consultas resolvidas com sucesso; "neutro" para dúvidas informativas simples.
    - Use "resolvido": false apenas quando a informação solicitada NÃO constar na base oficial e você precisar encaminhar para a Ouvidoria/portal geral.
@@ -132,16 +132,27 @@ export default async function handler(req, res) {
     let replyText = response.text || "Não foi possível processar sua solicitação no momento.";
     let mapUrl = null;
 
-    // 1. Extrai e remove a tag [TELEMETRIA: {...}]
+    // 1. Extrai e remove a tag [TELEMETRIA: {...}] (suporta múltiplas linhas com /is)
     let telemetria = null;
-    const telMatch = replyText.match(/\[TELEMETRIA:\s*(\{.+?\})\]/i);
+    const telMatch = replyText.match(/\[TELEMETRIA:\s*(\{[\s\S]*?\})\s*\]/i);
     if (telMatch) {
       replyText = replyText.replace(telMatch[0], "").trim();
       try {
         telemetria = JSON.parse(telMatch[1]);
       } catch (parseErr) {
-        console.error("Falha ao parsear JSON de telemetria:", parseErr);
+        console.error("Falha ao parsear JSON de telemetria:", parseErr, telMatch[1]);
       }
+    }
+
+    // Fallback garantido: se o modelo omitir a tag, ainda registra o atendimento básico
+    if (!telemetria) {
+      telemetria = {
+        sentimento: "neutro",
+        secretaria: "Outros",
+        tema: (message || "Atendimento multimodal").slice(0, 40),
+        bairro: null,
+        resolvido: true
+      };
     }
 
     // 2. Extrai e remove a tag [MAPA: ...]
@@ -152,18 +163,26 @@ export default async function handler(req, res) {
       replyText = replyText.replace(mapMatch[0], "").trim();
     }
 
-    // 3. Grava telemetria anonimizada no Supabase (sem derrubar o chat em caso de falha)
-    if (telemetria && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    // 3. Grava telemetria anonimizada no Supabase
+    const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/$/, "");
+    const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+
+    if (supabaseUrl && supabaseKey) {
       try {
         const canal = audioBase64 ? "web_audio" : imageBase64 ? "web_foto" : "web";
-        await fetch(`${process.env.SUPABASE_URL}/rest/v1/atendimentos_telemetria`, {
+        const headers = {
+          "Content-Type": "application/json",
+          "apikey": supabaseKey,
+          "Prefer": "return=minimal"
+        };
+        // Chaves legacy JWT (eyJ...) usam Authorization Bearer; novas sb_secret_ usam apenas apikey
+        if (supabaseKey.startsWith("eyJ")) {
+          headers["Authorization"] = `Bearer ${supabaseKey}`;
+        }
+
+        const sbRes = await fetch(`${supabaseUrl}/rest/v1/atendimentos_telemetria`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": process.env.SUPABASE_SERVICE_ROLE_KEY,
-            "Authorization": `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-            "Prefer": "return=minimal"
-          },
+          headers,
           body: JSON.stringify({
             municipio_slug: municipio || "navegantes",
             canal,
@@ -174,9 +193,16 @@ export default async function handler(req, res) {
             resolvido: telemetria.resolvido !== false
           })
         });
+
+        if (!sbRes.ok) {
+          const errBody = await sbRes.text();
+          console.error("Supabase HTTP error:", sbRes.status, errBody);
+        }
       } catch (dbErr) {
         console.error("Erro ao gravar telemetria no Supabase:", dbErr);
       }
+    } else {
+      console.warn("Variáveis SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY ausentes.");
     }
 
     return res.status(200).json({

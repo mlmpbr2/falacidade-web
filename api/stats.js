@@ -7,23 +7,28 @@ export default async function handler(req, res) {
   const dias = periodo === "7d" ? 7 : periodo === "90d" ? 90 : 30;
   const dataInicio = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString();
 
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/$/, "");
+  const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+
+  if (!supabaseUrl || !supabaseKey) {
     return res.status(200).json({ empty: true, reason: "missing_env" });
   }
 
   try {
-    const url = `${process.env.SUPABASE_URL}/rest/v1/atendimentos_telemetria?municipio_slug=eq.${encodeURIComponent(municipio)}&created_at=gte.${encodeURIComponent(dataInicio)}&order=created_at.desc&limit=5000`;
+    const url = `${supabaseUrl}/rest/v1/atendimentos_telemetria?municipio_slug=eq.${encodeURIComponent(municipio)}&created_at=gte.${encodeURIComponent(dataInicio)}&order=created_at.desc&limit=5000`;
 
-    const response = await fetch(url, {
-      headers: {
-        "apikey": process.env.SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`
-      }
-    });
+    const headers = {
+      "apikey": supabaseKey
+    };
+    if (supabaseKey.startsWith("eyJ")) {
+      headers["Authorization"] = `Bearer ${supabaseKey}`;
+    }
 
+    const response = await fetch(url, { headers });
     const rows = await response.json();
+
     if (!Array.isArray(rows) || rows.length === 0) {
-      return res.status(200).json({ empty: true });
+      return res.status(200).json({ empty: true, status: response.status });
     }
 
     const total = rows.length;
