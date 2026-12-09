@@ -239,6 +239,7 @@
             background-color: var(--success);
             border-radius: 50%;
             box-shadow: 0 0 8px var(--success);
+            flex-shrink: 0;
         }
 
         .header-right-actions {
@@ -300,6 +301,7 @@
             font-size: 0.95rem;
             line-height: 1.55;
             white-space: pre-wrap;
+            word-wrap: break-word;
         }
 
         .msg.bot {
@@ -354,6 +356,7 @@
             cursor: pointer;
             font-weight: 500;
             transition: all 0.2s;
+            text-align: left;
         }
 
         .chip-btn:hover {
@@ -362,20 +365,24 @@
         }
 
         .chat-input-area {
-            padding: 1rem 1.2rem;
+            padding: 0.85rem 1rem;
             background: var(--white);
             border-top: 1px solid #e2e8f0;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+            width: 100%;
+            max-width: 100%;
         }
 
         .chat-input-area input[type="text"] {
             flex: 1;
-            padding: 12px 16px;
+            min-width: 0;
+            width: 100%;
+            padding: 12px 14px;
             border: 1px solid #cbd5e1;
             border-radius: 25px;
-            font-size: 0.95rem;
+            font-size: 16px;
             outline: none;
         }
 
@@ -385,8 +392,8 @@
         }
 
         .icon-btn {
-            width: 44px;
-            height: 44px;
+            width: 42px;
+            height: 42px;
             border-radius: 50%;
             border: 1px solid #cbd5e1;
             background: #f8fafc;
@@ -395,7 +402,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.05rem;
+            font-size: 1rem;
             flex-shrink: 0;
             transition: all 0.2s;
         }
@@ -412,15 +419,18 @@
             background: linear-gradient(90deg, var(--vibrant-blue), var(--primary-blue));
             color: var(--white);
             border: none;
-            padding: 0 22px;
-            height: 44px;
+            padding: 0 18px;
+            height: 42px;
             border-radius: 25px;
             font-family: 'Montserrat', sans-serif;
             font-weight: 700;
             cursor: pointer;
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: center;
+            gap: 6px;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
 
         .send-btn:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -527,6 +537,74 @@
             color: rgba(255,255,255,0.65);
             font-size: 0.8rem;
         }
+
+        /* RESPONSIVO MOBILE */
+        @media (max-width: 600px) {
+            header {
+                padding: 1.5rem 1rem;
+            }
+            .brand-left {
+                gap: 14px;
+            }
+            .logo-frame {
+                width: 60px;
+                height: 60px;
+                font-size: 1.8rem;
+                border-radius: 16px;
+            }
+            .header-text h1 {
+                font-size: 1.75rem;
+            }
+            .header-text p {
+                font-size: 0.92rem;
+            }
+            .tab-btn {
+                padding: 0.85rem 1rem;
+                font-size: 0.85rem;
+            }
+            main {
+                margin: 1rem auto;
+                padding: 0 0.5rem;
+            }
+            .chat-wrapper {
+                border-radius: 16px;
+            }
+            .chat-header {
+                padding: 0.85rem 1rem;
+            }
+            .chat-messages {
+                padding: 1rem;
+                height: 360px;
+            }
+            .msg {
+                max-width: 90%;
+                font-size: 0.92rem;
+            }
+            .quick-prompts {
+                padding: 0.65rem 0.85rem;
+            }
+            .chat-input-area {
+                padding: 0.65rem 0.65rem;
+                gap: 6px;
+            }
+            .icon-btn {
+                width: 38px;
+                height: 38px;
+                font-size: 0.95rem;
+            }
+            .send-btn {
+                width: 40px;
+                height: 40px;
+                padding: 0;
+                border-radius: 50%;
+            }
+            .send-btn .send-text {
+                display: none;
+            }
+            .pillars-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
@@ -608,8 +686,8 @@ Você pode digitar sua pergunta, clicar em uma das sugestões abaixo, gravar um 
                     <i class="fas fa-microphone"></i>
                 </button>
                 <input type="text" id="userInput" placeholder="Pergunte sobre serviços, secretarias, escolas, saúde ou obras..." onkeypress="if(event.key==='Enter') sendMessage()">
-                <button class="send-btn" id="sendBtn" onclick="sendMessage()">
-                    Enviar <i class="fas fa-paper-plane"></i>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Enviar mensagem">
+                    <span class="send-text">Enviar</span> <i class="fas fa-paper-plane"></i>
                 </button>
             </div>
         </div>
