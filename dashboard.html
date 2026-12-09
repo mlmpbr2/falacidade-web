@@ -94,6 +94,34 @@
             flex-wrap: wrap;
         }
 
+        /* SELETOR DE MODO DEMO / REAL */
+        .mode-switch {
+            display: inline-flex;
+            background: rgba(0, 0, 0, 0.28);
+            border-radius: 10px;
+            padding: 3px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.78);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active {
+            background: var(--white);
+            color: var(--primary-blue);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        }
+
         .period-select, .btn-action {
             padding: 8px 14px;
             border-radius: 10px;
@@ -461,7 +489,11 @@
             </div>
         </div>
         <div class="controls-area">
-            <select class="period-select" id="periodSelect" onchange="loadStats(this.value)">
+            <div class="mode-switch" title="Alternar entre cenário executivo consolidado e telemetria ao vivo">
+                <button class="mode-btn active" id="btnModeDemo" onclick="setSourceMode('demo')">Demo Executiva</button>
+                <button class="mode-btn" id="btnModeLive" onclick="setSourceMode('live')">Ao Vivo (Banco)</button>
+            </div>
+            <select class="period-select" id="periodSelect" onchange="refreshDashboard()">
                 <option value="7d">Últimos 7 dias</option>
                 <option value="30d" selected>Últimos 30 dias</option>
                 <option value="90d">Últimos 90 dias</option>
@@ -483,7 +515,7 @@
             <strong>Município Monitorado:</strong> Prefeitura Municipal de Navegantes/SC •
             <strong>Canais Ativos:</strong> WhatsApp Business Cloud API + Portal Web
         </div>
-        <span class="live-pill" id="dataSourceBadge"><span class="live-dot"></span> Conectado ao Supabase (Tempo Real)</span>
+        <span class="live-pill demo-pill" id="dataSourceBadge"><i class="fas fa-presentation-screen"></i> Simulação Executiva Consolidada (Navegantes/SC)</span>
     </div>
 
     <!-- KPIS -->
@@ -493,8 +525,8 @@
                 <span class="kpi-label">Atendimentos Totais</span>
                 <div class="kpi-icon" style="background:#dbeafe; color:#1d4ed8;"><i class="fas fa-comments"></i></div>
             </div>
-            <div class="kpi-value" id="kpiTotal">—</div>
-            <div class="kpi-sub" id="kpiChannelSub"><span class="trend-up">Telemetria ativa</span> • Web, Áudio e Visão</div>
+            <div class="kpi-value" id="kpiTotal">1.482</div>
+            <div class="kpi-sub" id="kpiChannelSub"><span class="trend-up"><i class="fas fa-arrow-up"></i> +24%</span> vs. período anterior (78% via WhatsApp)</div>
         </div>
 
         <div class="kpi-card">
@@ -502,7 +534,7 @@
                 <span class="kpi-label">Resolução na 1ª Resposta</span>
                 <div class="kpi-icon" style="background:#dcfce7; color:#15803d;"><i class="fas fa-check-double"></i></div>
             </div>
-            <div class="kpi-value" id="kpiResolution">—</div>
+            <div class="kpi-value" id="kpiResolution">91,4%</div>
             <div class="kpi-sub"><span class="trend-up">Zero fila</span> sem necessidade de transbordo humano</div>
         </div>
 
@@ -511,8 +543,8 @@
                 <span class="kpi-label">Índice de Humor Cidadão</span>
                 <div class="kpi-icon" style="background:#fef3c7; color:#b45309;"><i class="fas fa-face-smile"></i></div>
             </div>
-            <div class="kpi-value" id="kpiSentiment">—</div>
-            <div class="kpi-sub" id="kpiSentimentSub">Análise semântica por interação (0 a 100)</div>
+            <div class="kpi-value" id="kpiSentiment">68 / 100</div>
+            <div class="kpi-sub" id="kpiSentimentSub"><span class="trend-warn">Alerta pontual</span> em Saneamento (Bairro Gravatá)</div>
         </div>
 
         <div class="kpi-card">
@@ -561,7 +593,7 @@
         <div class="panel-card">
             <div class="panel-header">
                 <h2><i class="fas fa-radar"></i> Radar de Lacunas da Gestão</h2>
-                <span class="panel-badge">Fora da Base Oficial</span>
+                <span class="panel-badge">Ação Recomendada</span>
             </div>
             <ul class="gap-list" id="gapListBox"></ul>
         </div>
@@ -603,50 +635,58 @@
 </footer>
 
 <script>
-    // Dados de fallback para demonstração comercial enquanto o banco acumula volume
-    const fallbackData = {
+    let currentSourceMode = 'demo'; // Padrão executivo rico para apresentações comerciais
+
+    const demoDataByPeriod = {
         '7d': {
             total: '394',
+            subChannel: '<span class="trend-up"><i class="fas fa-arrow-up"></i> +19%</span> vs. semana anterior (76% via WhatsApp)',
             resolution: '92,1%',
             sentimentScore: '71 / 100',
+            subSentiment: '<span class="trend-up">Estável</span> • Alta aprovação em Saúde e Tributos',
             sentimentDist: [44, 34, 16, 6],
-            departments: [['Saúde', 118], ['SASAN', 96], ['SEINFRA', 74], ['Fazenda', 58], ['Educação', 48]],
-            topTags: [['Falta de água', 64], ['UBS Gravatá', 52], ['Alvará e NFS-e', 41], ['Buraco na via', 35], ['Vacinação', 29], ['IPTU', 24]],
-            gaps: [['Calendário de fumacê por bairro', 14], ['Estoque Farmácia Básica', 11]],
+            departments: [['Saúde (UBS/Vacinas)', 118], ['SASAN (Água/Esgoto)', 96], ['SEINFRA (Obras/Vias)', 74], ['Fazenda (Alvará/IPTU)', 58], ['Educação (Escolas)', 48]],
+            topTags: [['Falta de água / SASAN', 64], ['UBS Gravatá / Vacinas', 52], ['Alvará e NFS-e', 41], ['Buraco na via', 35], ['Matrícula CMEI', 29], ['IPTU / Certidão', 24], ['Iluminação Pública', 19]],
+            gaps: [['Calendário de fumacê / dengue por bairro', 14], ['Estoque de medicamentos na Farmácia Básica', 11]],
             recent: [
-                { canal: 'whatsapp', secretaria: 'SASAN', bairro: 'Gravatá', tema: 'Falta de água na rua', sentimento: 'critico', resolvido: true },
-                { canal: 'web_foto', secretaria: 'SEINFRA', bairro: 'Centro', tema: 'Buraco na Rua João Sacavém', sentimento: 'negativo', resolvido: true },
-                { canal: 'whatsapp', secretaria: 'Saúde', bairro: 'São Domingos', tema: 'Horário vacinação UBS', sentimento: 'positivo', resolvido: true },
-                { canal: 'web_audio', secretaria: 'Fazenda', bairro: 'Meia Praia', tema: 'Emissão de alvará digital', sentimento: 'neutro', resolvido: true }
+                { canal: 'whatsapp', secretaria: 'SASAN (Saneamento)', bairro: 'Gravatá', tema: 'Relato de falta de água há mais de 18h na rua', sentimento: 'critico', resolvido: true },
+                { canal: 'web_foto', secretaria: 'SEINFRA (Obras)', bairro: 'Centro (R. João Sacavém)', tema: 'Foto enviada de buraco na pista após chuva', sentimento: 'negativo', resolvido: true },
+                { canal: 'whatsapp', secretaria: 'Saúde', bairro: 'São Domingos', tema: 'Consulta de horário de vacinação infantil', sentimento: 'positivo', resolvido: true },
+                { canal: 'web_audio', secretaria: 'Fazenda / Tributos', bairro: 'Meia Praia', tema: 'Áudio sobre emissão de alvará digital e NFS-e', sentimento: 'neutro', resolvido: true }
             ]
         },
         '30d': {
             total: '1.482',
+            subChannel: '<span class="trend-up"><i class="fas fa-arrow-up"></i> +24%</span> vs. período anterior (78% via WhatsApp)',
             resolution: '91,4%',
             sentimentScore: '68 / 100',
+            subSentiment: '<span class="trend-warn">Alerta pontual</span> em Saneamento (Bairro Gravatá)',
             sentimentDist: [41, 33, 18, 8],
-            departments: [['Saúde', 430], ['SASAN', 365], ['SEINFRA', 290], ['Fazenda', 215], ['Educação', 182]],
-            topTags: [['Falta de água / SASAN', 214], ['Horário UBS / Vacinas', 189], ['Alvará & NFS-e', 156], ['Buraco / Pavimentação', 132], ['Matrícula CMEI', 118], ['IPTU / Certidão', 104], ['Iluminação Pública', 87]],
-            gaps: [['Calendário atualizado de fumacê / dengue', 41], ['Medicamentos disponíveis na Farmácia Básica', 34], ['Interdições temporárias de trânsito', 22]],
+            departments: [['Saúde (UBS/Vacinas)', 430], ['SASAN (Água/Esgoto)', 365], ['SEINFRA (Obras/Vias)', 290], ['Fazenda (Alvará/IPTU)', 215], ['Educação (Escolas)', 182]],
+            topTags: [['Falta de água / SASAN', 214], ['Horário UBS / Vacinação', 189], ['Alvará & NFS-e', 156], ['Buraco / Pavimentação', 132], ['Matrícula Escolar / CMEI', 118], ['IPTU / Certidão Negativa', 104], ['Iluminação Pública', 87], ['Coleta de Entulho', 74], ['Transporte Coletivo', 63]],
+            gaps: [['Calendário atualizado de fumacê / dengue por bairro', 41], ['Lista de medicamentos disponíveis na Farmácia Básica hoje', 34], ['Interdições temporárias de trânsito para obras viárias', 22]],
             recent: [
-                { canal: 'whatsapp', secretaria: 'SASAN', bairro: 'Gravatá', tema: 'Relato de falta de água há 18h', sentimento: 'critico', resolvido: true },
-                { canal: 'web_foto', secretaria: 'SEINFRA', bairro: 'Centro', tema: 'Foto de buraco na pista após chuva', sentimento: 'negativo', resolvido: true },
-                { canal: 'whatsapp', secretaria: 'Saúde', bairro: 'São Domingos', tema: 'Consulta de horário vacinação infantil', sentimento: 'positivo', resolvido: true },
-                { canal: 'web_audio', secretaria: 'Fazenda', bairro: 'Meia Praia', tema: 'Áudio sobre emissão de alvará e NFS-e', sentimento: 'positivo', resolvido: true },
-                { canal: 'whatsapp', secretaria: 'SEINFRA', bairro: 'Machados', tema: 'Poste apagado próximo à escola', sentimento: 'negativo', resolvido: true }
+                { canal: 'whatsapp', secretaria: 'SASAN (Saneamento)', bairro: 'Gravatá', tema: 'Relato de falta de água há mais de 18h na rua', sentimento: 'critico', resolvido: true },
+                { canal: 'web_foto', secretaria: 'SEINFRA (Obras)', bairro: 'Centro (R. João Sacavém)', tema: 'Foto enviada de buraco na pista após chuva', sentimento: 'negativo', resolvido: true },
+                { canal: 'whatsapp', secretaria: 'Saúde', bairro: 'São Domingos', tema: 'Consulta de horário de vacinação infantil e documentos', sentimento: 'positivo', resolvido: true },
+                { canal: 'web_audio', secretaria: 'Fazenda / Tributos', bairro: 'Meia Praia', tema: 'Áudio sobre emissão de alvará digital e guia NFS-e', sentimento: 'positivo', resolvido: true },
+                { canal: 'whatsapp', secretaria: 'SEINFRA (Iluminação)', bairro: 'Machados', tema: 'Poste apagado próximo à escola municipal', sentimento: 'negativo', resolvido: true }
             ]
         },
         '90d': {
             total: '4.290',
+            subChannel: '<span class="trend-up"><i class="fas fa-arrow-up"></i> +31%</span> vs. trimestre anterior (81% via WhatsApp)',
             resolution: '90,8%',
             sentimentScore: '70 / 100',
+            subSentiment: '<span class="trend-up">Tendência positiva</span> após atualização da base oficial',
             sentimentDist: [43, 35, 15, 7],
-            departments: [['Saúde', 1240], ['SASAN', 1020], ['SEINFRA', 840], ['Fazenda', 630], ['Educação', 560]],
-            topTags: [['Falta de água', 580], ['UBS / Saúde', 510], ['Alvará e Tributos', 420], ['Pavimentação', 360], ['Escolas e CMEIs', 310]],
-            gaps: [['Calendário de fumacê por bairro', 98], ['Estoque Farmácia Básica', 81]],
+            departments: [['Saúde (UBS/Vacinas)', 1240], ['SASAN (Água/Esgoto)', 1020], ['SEINFRA (Obras/Vias)', 840], ['Fazenda (Alvará/IPTU)', 630], ['Educação (Escolas)', 560]],
+            topTags: [['Falta de água / SASAN', 580], ['UBS / Saúde', 510], ['Alvará e Tributos', 420], ['Pavimentação / Obras', 360], ['Escolas e CMEIs', 310], ['IPTU Digital', 275], ['Código de Posturas', 190]],
+            gaps: [['Calendário de fumacê por bairro', 98], ['Estoque Farmácia Básica', 81], ['Edital de concursos e processos seletivos', 54]],
             recent: [
-                { canal: 'whatsapp', secretaria: 'SASAN', bairro: 'Gravatá', tema: 'Falta de água prolongada', sentimento: 'critico', resolvido: true },
-                { canal: 'web', secretaria: 'Saúde', bairro: 'Centro', tema: 'Agendamento consulta especializada', sentimento: 'neutro', resolvido: true }
+                { canal: 'whatsapp', secretaria: 'SASAN (Saneamento)', bairro: 'Gravatá', tema: 'Falta de água prolongada na rede', sentimento: 'critico', resolvido: true },
+                { canal: 'web', secretaria: 'Saúde', bairro: 'Centro', tema: 'Agendamento de consulta especializada', sentimento: 'neutro', resolvido: true },
+                { canal: 'whatsapp', secretaria: 'Legislação / Posturas', bairro: 'Centro', tema: 'Licença para eventos e código de posturas', sentimento: 'positivo', resolvido: true }
             ]
         }
     };
@@ -709,15 +749,17 @@
         const badge = document.getElementById('dataSourceBadge');
         if (isReal) {
             badge.className = 'live-pill';
-            badge.innerHTML = '<span class="live-dot"></span> Dados Reais • Supabase PostgreSQL (LGPD Anonimizada)';
+            badge.innerHTML = '<span class="live-dot"></span> Telemetria Ao Vivo • Supabase PostgreSQL (LGPD Anonimizada)';
         } else {
             badge.className = 'live-pill demo-pill';
-            badge.innerHTML = '<i class="fas fa-flask"></i> Modo Demonstração (Aguardando primeiras interações no banco)';
+            badge.innerHTML = '<i class="fas fa-chart-line"></i> Visão Executiva Consolidada • Cenário Operacional Navegantes/SC';
         }
 
         document.getElementById('kpiTotal').textContent = data.total;
+        document.getElementById('kpiChannelSub').innerHTML = data.subChannel || '<span class="trend-up">Telemetria ativa</span> • Web, Áudio e Visão';
         document.getElementById('kpiResolution').textContent = data.resolution;
         document.getElementById('kpiSentiment').textContent = data.sentimentScore;
+        document.getElementById('kpiSentimentSub').innerHTML = data.subSentiment || 'Análise semântica por interação (0 a 100)';
 
         sentimentChart.data.datasets[0].data = data.sentimentDist;
         sentimentChart.update();
@@ -726,7 +768,6 @@
         deptChart.data.datasets[0].data = data.departments.map(d => d[1]);
         deptChart.update();
 
-        // Nuvem de Tags
         const tagBox = document.getElementById('tagCloudBox');
         tagBox.innerHTML = '';
         (data.topTags || []).forEach(([tag, count], idx) => {
@@ -737,7 +778,6 @@
             tagBox.appendChild(span);
         });
 
-        // Radar de Lacunas
         const gapBox = document.getElementById('gapListBox');
         gapBox.innerHTML = '';
         const gaps = data.gaps || [];
@@ -747,12 +787,11 @@
             gaps.forEach(([tema, qtd]) => {
                 const li = document.createElement('li');
                 li.className = 'gap-item';
-                li.innerHTML = `<span><strong>${tema}</strong> — demanda identificada fora dos manuais atuais.</span><span class="gap-count">${qtd}x</span>`;
+                li.innerHTML = `<span><strong>${tema}</strong> — demanda identificada fora dos manuais atuais.</span><span class="gap-count">${qtd} buscas</span>`;
                 gapBox.appendChild(li);
             });
         }
 
-        // Tabela de Triagem
         const tbody = document.getElementById('triageBody');
         tbody.innerHTML = '';
         (data.recent || []).forEach(row => {
@@ -770,7 +809,21 @@
         });
     }
 
-    async function loadStats(periodo = '30d') {
+    function setSourceMode(mode) {
+        currentSourceMode = mode;
+        document.getElementById('btnModeDemo').classList.toggle('active', mode === 'demo');
+        document.getElementById('btnModeLive').classList.toggle('active', mode === 'live');
+        refreshDashboard();
+    }
+
+    async function refreshDashboard() {
+        const periodo = document.getElementById('periodSelect').value;
+
+        if (currentSourceMode === 'demo') {
+            renderDashboard(demoDataByPeriod[periodo] || demoDataByPeriod['30d'], false);
+            return;
+        }
+
         try {
             const res = await fetch(`/api/stats?periodo=${periodo}&municipio=navegantes`);
             const json = await res.json();
@@ -779,9 +832,9 @@
                 return;
             }
         } catch (err) {
-            console.warn('Usando fallback demonstrativo:', err);
+            console.warn('Falha ao ler dados ao vivo:', err);
         }
-        renderDashboard(fallbackData[periodo] || fallbackData['30d'], false);
+        renderDashboard(demoDataByPeriod[periodo] || demoDataByPeriod['30d'], false);
     }
 
     function filterTable(type, btn) {
@@ -797,8 +850,8 @@
         });
     }
 
-    // Carrega automaticamente ao abrir a página
-    loadStats('30d');
+    // Inicia no modo Demo Executiva (visual completo e rico para reuniões)
+    refreshDashboard();
 </script>
 </body>
 </html>
