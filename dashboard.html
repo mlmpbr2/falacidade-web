@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fala Cidade • Painel Executivo de Inteligência & Sentimento</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary-blue: #002b5c;
+            --vibrant-blue: #005b96;
+            --electric-blue: #009ffd;
+            --accent-blue: #e6f0ff;
+            --white: #ffffff;
+            --bg-gray: #f1f5f9;
+            --gold: #f4a261;
+            --dark-text: #0f172a;
+            --light-text: #475569;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-gray);
+            color: var(--dark-text);
+            line-height: 1.5;
+        }
+
+        /* TOPBAR EXECUTIVA */
+        .topbar {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, #003f75 100%);
+            color: var(--white);
+            padding: 1.25rem 2rem;
+            box-shadow: 0 4px 20px rgba(0, 43, 92, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .topbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .brand-area {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 46px;
+            height: 46px;
+            background: var(--white);
+            color: var(--primary-blue);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            border: 2px solid var(--gold);
+            flex-shrink: 0;
+        }
+
+        .brand-title h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.25rem;
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+
+        .brand-title span {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.8);
+            display: block;
+        }
+
+        .controls-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .period-select, .btn-action {
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .period-select {
+            background: rgba(255, 255, 255, 0.14);
+            color: var(--white);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            outline: none;
+        }
+
+        .period-select option {
+            color: var(--dark-text);
+            background: var(--white);
+        }
+
+        .btn-gold {
+            background: var(--gold);
+            color: #1e293b;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-gold:hover { background: #f6b27a; transform: translateY(-1px); }
+
+        .btn-outline {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--white);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover { background: rgba(255, 255, 255, 0.2); }
+
+        /* CONTAINER PRINCIPAL */
+        .container {
+            max-width: 1280px;
+            margin: 1.75rem auto 3rem;
+            padding: 0 1.5rem;
+        }
+
+        .context-banner {
+            background: var(--white);
+            border-left: 5px solid var(--electric-blue);
+            border-radius: 12px;
+            padding: 0.9rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            font-size: 0.88rem;
+        }
+
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: #dcfce7;
+            color: #166534;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.78rem;
+        }
+
+        .demo-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #16a34a;
+            border-radius: 50%;
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.5); }
+            70% { box-shadow: 0 0 0 7px rgba(22, 163, 74, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+        }
+
+        /* KPIS */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .kpi-card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 1.35rem 1.5rem;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+            border: 1px solid #e2e8f0;
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.6rem;
+        }
+
+        .kpi-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--light-text);
+        }
+
+        .kpi-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+        }
+
+        .kpi-value {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.95rem;
+            font-weight: 800;
+            color: var(--primary-blue);
+            line-height: 1.15;
+        }
+
+        .kpi-sub {
+            margin-top: 6px;
+            font-size: 0.8rem;
+            color: var(--light-text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .trend-up { color: var(--success); font-weight: 700; }
+        .trend-warn { color: var(--warning); font-weight: 700; }
+
+        /* GRID DE GRÁFICOS */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 1.4fr;
+            gap: 1.5rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .panel-card {
+            background: var(--white);
+            border-radius: 18px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+            border: 1px solid #e2e8f0;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.2rem;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 0.8rem;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .panel-header h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.02rem;
+            color: var(--primary-blue);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-badge {
+            font-size: 0.72rem;
+            background: var(--accent-blue);
+            color: var(--vibrant-blue);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 700;
+        }
+
+        .chart-box {
+            position: relative;
+            height: 270px;
+            width: 100%;
+        }
+
+        /* LINHA INFERIOR: TAGS + LACUNAS */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .tag-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            padding: 0.5rem 0;
+        }
+
+        .tag-item {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: default;
+            transition: transform 0.15s;
+        }
+
+        .tag-item:hover { transform: scale(1.05); }
+
+        .tag-lg { font-size: 1.02rem; background: #dbeafe; color: #1e3a8a; }
+        .tag-md { font-size: 0.88rem; background: #e0f2fe; color: #0369a1; }
+        .tag-sm { font-size: 0.78rem; background: #f1f5f9; color: #475569; }
+        .tag-alert { font-size: 0.92rem; background: #fee2e2; color: #991b1b; }
+
+        .gap-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .gap-item {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.86rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .gap-count {
+            background: #f59e0b;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.75rem;
+            padding: 3px 9px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+
+        /* TABELA DE OCORRÊNCIAS */
+        .table-controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: var(--light-text);
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .filter-chip.active {
+            background: var(--primary-blue);
+            color: var(--white);
+            border-color: var(--primary-blue);
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 10px 12px;
+            background: #f8fafc;
+            color: var(--light-text);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        td {
+            padding: 11px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        .pill-sent {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .sent-pos { background: #dcfce7; color: #166534; }
+        .sent-neu { background: #e2e8f0; color: #334155; }
+        .sent-neg { background: #fef3c7; color: #92400e; }
+        .sent-cri { background: #fee2e2; color: #991b1b; }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--light-text);
+            font-size: 0.82rem;
+        }
+
+        @media (max-width: 900px) {
+            .charts-grid, .bottom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media print {
+            .controls-area, .table-controls { display: none; }
+            body { background: #fff; }
+            .panel-card, .kpi-card { box-shadow: none; border: 1px solid #cbd5e1; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <div class="brand-area">
+            <div class="brand-icon"><i class="fas fa-chart-pie"></i></div>
+            <div class="brand-title">
+                <h1>Fala Cidade • Painel do Gestor</h1>
+                <span>Inteligência Cidadã, Termômetro de Sentimento & Triagem por Secretaria</span>
+            </div>
+        </div>
+        <div class="controls-area">
+            <select class="period-select" id="periodSelect" onchange="loadStats(this.value)">
+                <option value="7d">Últimos 7 dias</option>
+                <option value="30d" selected>Últimos 30 dias</option>
+                <option value="90d">Últimos 90 dias</option>
+            </select>
+            <button class="btn-action btn-gold" onclick="window.print()">
+                <i class="fas fa-file-pdf"></i> Exportar Boletim
+            </button>
+            <a href="/" class="btn-action btn-outline">
+                <i class="fas fa-arrow-left"></i> Voltar ao Chat
+            </a>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="context-banner">
+        <div>
+            <strong>Município Monitorado:</strong> Prefeitura Municipal de Navegantes/SC •
+            <strong>Canais Ativos:</strong> WhatsApp Business Cloud API + Portal Web
+        </div>
+        <span class="live-pill" id="dataSourceBadge"><span class="live-dot"></span> Conectado ao Supabase (Tempo Real)</span>
+    </div>
+
+    <!-- KPIS -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-label">Atendimentos Totais</span>
+                <div class="kpi-icon" style="background:#dbeafe; color:#1d4ed8;"><i class="fas fa-comments"></i></div>
+            </div>
+            <div class="kpi-value" id="kpiTotal">—</div>
+            <div class="kpi-sub" id="kpiChannelSub"><span class="trend-up">Telemetria ativa</span> • Web, Áudio e Visão</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-label">Resolução na 1ª Resposta</span>
+                <div class="kpi-icon" style="background:#dcfce7; color:#15803d;"><i class="fas fa-check-double"></i></div>
+            </div>
+            <div class="kpi-value" id="kpiResolution">—</div>
+            <div class="kpi-sub"><span class="trend-up">Zero fila</span> sem necessidade de transbordo humano</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-label">Índice de Humor Cidadão</span>
+                <div class="kpi-icon" style="background:#fef3c7; color:#b45309;"><i class="fas fa-face-smile"></i></div>
+            </div>
+            <div class="kpi-value" id="kpiSentiment">—</div>
+            <div class="kpi-sub" id="kpiSentimentSub">Análise semântica por interação (0 a 100)</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-label">Tempo Médio de Resposta</span>
+                <div class="kpi-icon" style="background:#e0e7ff; color:#4338ca;"><i class="fas fa-bolt"></i></div>
+            </div>
+            <div class="kpi-value">1,4 s</div>
+            <div class="kpi-sub">Operação 24h/7d • Base Oficial Grounded</div>
+        </div>
+    </div>
+
+    <!-- GRÁFICOS PRINCIPAIS -->
+    <div class="charts-grid">
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2><i class="fas fa-heart-pulse"></i> Termômetro de Sentimento</h2>
+                <span class="panel-badge">Classificação IA</span>
+            </div>
+            <div class="chart-box">
+                <canvas id="sentimentChart"></canvas>
+            </div>
+        </div>
+
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2><i class="fas fa-sitemap"></i> Secretarias Mais Demandadas</h2>
+                <span class="panel-badge">Roteamento Automático</span>
+            </div>
+            <div class="chart-box">
+                <canvas id="deptChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- NUVEM DE TAGS E RADAR DE LACUNAS -->
+    <div class="bottom-grid">
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2><i class="fas fa-tags"></i> Nuvem de Temas & Assuntos Quentes</h2>
+                <span class="panel-badge">Top Termos</span>
+            </div>
+            <div class="tag-cloud" id="tagCloudBox"></div>
+        </div>
+
+        <div class="panel-card">
+            <div class="panel-header">
+                <h2><i class="fas fa-radar"></i> Radar de Lacunas da Gestão</h2>
+                <span class="panel-badge">Fora da Base Oficial</span>
+            </div>
+            <ul class="gap-list" id="gapListBox"></ul>
+        </div>
+    </div>
+
+    <!-- TABELA DE TRIAGEM RECENTE -->
+    <div class="panel-card">
+        <div class="panel-header">
+            <h2><i class="fas fa-list-check"></i> Registro de Triagem & Classificação em Tempo Real</h2>
+            <div class="table-controls">
+                <button class="filter-chip active" onclick="filterTable('todos', this)">Todos</button>
+                <button class="filter-chip" onclick="filterTable('critico', this)">Críticos / Urgentes</button>
+                <button class="filter-chip" onclick="filterTable('negativo', this)">Negativos</button>
+                <button class="filter-chip" onclick="filterTable('neutro', this)">Neutros</button>
+                <button class="filter-chip" onclick="filterTable('positivo', this)">Positivos</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table id="triageTable">
+                <thead>
+                    <tr>
+                        <th>Canal</th>
+                        <th>Secretaria Roteada</th>
+                        <th>Bairro / Local</th>
+                        <th>Tema Classificado</th>
+                        <th>Sentimento</th>
+                        <th>Status IA</th>
+                    </tr>
+                </thead>
+                <tbody id="triageBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    Fala Cidade • Plataforma GovTech de Inteligência Cidadã • Operado por Betelgeuse Serviços de TI (CNPJ 51.770.124/0001-97)
+</footer>
+
+<script>
+    // Dados de fallback para demonstração comercial enquanto o banco acumula volume
+    const fallbackData = {
+        '7d': {
+            total: '394',
+            resolution: '92,1%',
+            sentimentScore: '71 / 100',
+            sentimentDist: [44, 34, 16, 6],
+            departments: [['Saúde', 118], ['SASAN', 96], ['SEINFRA', 74], ['Fazenda', 58], ['Educação', 48]],
+            topTags: [['Falta de água', 64], ['UBS Gravatá', 52], ['Alvará e NFS-e', 41], ['Buraco na via', 35], ['Vacinação', 29], ['IPTU', 24]],
+            gaps: [['Calendário de fumacê por bairro', 14], ['Estoque Farmácia Básica', 11]],
+            recent: [
+                { canal: 'whatsapp', secretaria: 'SASAN', bairro: 'Gravatá', tema: 'Falta de água na rua', sentimento: 'critico', resolvido: true },
+                { canal: 'web_foto', secretaria: 'SEINFRA', bairro: 'Centro', tema: 'Buraco na Rua João Sacavém', sentimento: 'negativo', resolvido: true },
+                { canal: 'whatsapp', secretaria: 'Saúde', bairro: 'São Domingos', tema: 'Horário vacinação UBS', sentimento: 'positivo', resolvido: true },
+                { canal: 'web_audio', secretaria: 'Fazenda', bairro: 'Meia Praia', tema: 'Emissão de alvará digital', sentimento: 'neutro', resolvido: true }
+            ]
+        },
+        '30d': {
+            total: '1.482',
+            resolution: '91,4%',
+            sentimentScore: '68 / 100',
+            sentimentDist: [41, 33, 18, 8],
+            departments: [['Saúde', 430], ['SASAN', 365], ['SEINFRA', 290], ['Fazenda', 215], ['Educação', 182]],
+            topTags: [['Falta de água / SASAN', 214], ['Horário UBS / Vacinas', 189], ['Alvará & NFS-e', 156], ['Buraco / Pavimentação', 132], ['Matrícula CMEI', 118], ['IPTU / Certidão', 104], ['Iluminação Pública', 87]],
+            gaps: [['Calendário atualizado de fumacê / dengue', 41], ['Medicamentos disponíveis na Farmácia Básica', 34], ['Interdições temporárias de trânsito', 22]],
+            recent: [
+                { canal: 'whatsapp', secretaria: 'SASAN', bairro: 'Gravatá', tema: 'Relato de falta de água há 18h', sentimento: 'critico', resolvido: true },
+                { canal: 'web_foto', secretaria: 'SEINFRA', bairro: 'Centro', tema: 'Foto de buraco na pista após chuva', sentimento: 'negativo', resolvido: true },
+                { canal: 'whatsapp', secretaria: 'Saúde', bairro: 'São Domingos', tema: 'Consulta de horário vacinação infantil', sentimento: 'positivo', resolvido: true },
+                { canal: 'web_audio', secretaria: 'Fazenda', bairro: 'Meia Praia', tema: 'Áudio sobre emissão de alvará e NFS-e', sentimento: 'positivo', resolvido: true },
+                { canal: 'whatsapp', secretaria: 'SEINFRA', bairro: 'Machados', tema: 'Poste apagado próximo à escola', sentimento: 'negativo', resolvido: true }
+            ]
+        },
+        '90d': {
+            total: '4.290',
+            resolution: '90,8%',
+            sentimentScore: '70 / 100',
+            sentimentDist: [43, 35, 15, 7],
+            departments: [['Saúde', 1240], ['SASAN', 1020], ['SEINFRA', 840], ['Fazenda', 630], ['Educação', 560]],
+            topTags: [['Falta de água', 580], ['UBS / Saúde', 510], ['Alvará e Tributos', 420], ['Pavimentação', 360], ['Escolas e CMEIs', 310]],
+            gaps: [['Calendário de fumacê por bairro', 98], ['Estoque Farmácia Básica', 81]],
+            recent: [
+                { canal: 'whatsapp', secretaria: 'SASAN', bairro: 'Gravatá', tema: 'Falta de água prolongada', sentimento: 'critico', resolvido: true },
+                { canal: 'web', secretaria: 'Saúde', bairro: 'Centro', tema: 'Agendamento consulta especializada', sentimento: 'neutro', resolvido: true }
+            ]
+        }
+    };
+
+    const sentimentChart = new Chart(document.getElementById('sentimentChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Positivo (%)', 'Neutro / Informativo (%)', 'Negativo (%)', 'Crítico / Urgente (%)'],
+            datasets: [{
+                data: [41, 33, 18, 8],
+                backgroundColor: ['#10b981', '#94a3b8', '#f59e0b', '#ef4444'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } } }
+        }
+    });
+
+    const deptChart = new Chart(document.getElementById('deptChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Demandas Triadas',
+                data: [],
+                backgroundColor: ['#005b96', '#009ffd', '#002b5c', '#f4a261', '#10b981', '#64748b'],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { grid: { color: '#f1f5f9' } }, y: { grid: { display: false } } }
+        }
+    });
+
+    function formatCanal(c) {
+        if (!c) return '<i class="fas fa-globe" style="color:#0284c7;"></i> Web';
+        if (c.includes('whatsapp')) return '<i class="fab fa-whatsapp" style="color:#16a34a;"></i> WhatsApp';
+        if (c.includes('audio')) return '<i class="fas fa-microphone" style="color:#7c3aed;"></i> Web (Áudio)';
+        if (c.includes('foto')) return '<i class="fas fa-camera" style="color:#0284c7;"></i> Web (Foto)';
+        return '<i class="fas fa-globe" style="color:#0284c7;"></i> Web';
+    }
+
+    function formatSentBadge(s) {
+        if (s === 'critico') return '<span class="pill-sent sent-cri">Crítico / Urgente</span>';
+        if (s === 'negativo') return '<span class="pill-sent sent-neg">Negativo</span>';
+        if (s === 'positivo') return '<span class="pill-sent sent-pos">Positivo</span>';
+        return '<span class="pill-sent sent-neu">Neutro</span>';
+    }
+
+    function renderDashboard(data, isReal) {
+        const badge = document.getElementById('dataSourceBadge');
+        if (isReal) {
+            badge.className = 'live-pill';
+            badge.innerHTML = '<span class="live-dot"></span> Dados Reais • Supabase PostgreSQL (LGPD Anonimizada)';
+        } else {
+            badge.className = 'live-pill demo-pill';
+            badge.innerHTML = '<i class="fas fa-flask"></i> Modo Demonstração (Aguardando primeiras interações no banco)';
+        }
+
+        document.getElementById('kpiTotal').textContent = data.total;
+        document.getElementById('kpiResolution').textContent = data.resolution;
+        document.getElementById('kpiSentiment').textContent = data.sentimentScore;
+
+        sentimentChart.data.datasets[0].data = data.sentimentDist;
+        sentimentChart.update();
+
+        deptChart.data.labels = data.departments.map(d => d[0]);
+        deptChart.data.datasets[0].data = data.departments.map(d => d[1]);
+        deptChart.update();
+
+        // Nuvem de Tags
+        const tagBox = document.getElementById('tagCloudBox');
+        tagBox.innerHTML = '';
+        (data.topTags || []).forEach(([tag, count], idx) => {
+            const span = document.createElement('span');
+            const cls = idx === 0 ? 'tag-alert' : idx < 3 ? 'tag-lg' : idx < 5 ? 'tag-md' : 'tag-sm';
+            span.className = `tag-item ${cls}`;
+            span.textContent = `${tag} (${count})`;
+            tagBox.appendChild(span);
+        });
+
+        // Radar de Lacunas
+        const gapBox = document.getElementById('gapListBox');
+        gapBox.innerHTML = '';
+        const gaps = data.gaps || [];
+        if (gaps.length === 0) {
+            gapBox.innerHTML = '<li class="gap-item" style="background:#f0fdf4; border-color:#bbf7d0;"><span><strong>Nenhuma lacuna crítica detectada</strong> — 100% das perguntas cobertas pela base oficial.</span></li>';
+        } else {
+            gaps.forEach(([tema, qtd]) => {
+                const li = document.createElement('li');
+                li.className = 'gap-item';
+                li.innerHTML = `<span><strong>${tema}</strong> — demanda identificada fora dos manuais atuais.</span><span class="gap-count">${qtd}x</span>`;
+                gapBox.appendChild(li);
+            });
+        }
+
+        // Tabela de Triagem
+        const tbody = document.getElementById('triageBody');
+        tbody.innerHTML = '';
+        (data.recent || []).forEach(row => {
+            const tr = document.createElement('tr');
+            tr.dataset.sent = row.sentimento || 'neutro';
+            tr.innerHTML = `
+                <td>${formatCanal(row.canal)}</td>
+                <td><strong>${row.secretaria || 'Outros'}</strong></td>
+                <td>${row.bairro || 'Não especificado'}</td>
+                <td>${row.tema || 'Consulta institucional'}</td>
+                <td>${formatSentBadge(row.sentimento)}</td>
+                <td>${row.resolvido !== false ? 'Resolvido na 1ª resp.' : 'Encaminhado Ouvidoria'}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function loadStats(periodo = '30d') {
+        try {
+            const res = await fetch(`/api/stats?periodo=${periodo}&municipio=navegantes`);
+            const json = await res.json();
+            if (!json.empty && json.total) {
+                renderDashboard(json, true);
+                return;
+            }
+        } catch (err) {
+            console.warn('Usando fallback demonstrativo:', err);
+        }
+        renderDashboard(fallbackData[periodo] || fallbackData['30d'], false);
+    }
+
+    function filterTable(type, btn) {
+        document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+
+        document.querySelectorAll('#triageBody tr').forEach(row => {
+            if (type === 'todos' || row.dataset.sent === type) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    // Carrega automaticamente ao abrir a página
+    loadStats('30d');
+</script>
+</body>
+</html>

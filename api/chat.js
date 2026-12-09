@@ -45,6 +45,10 @@ REGRAS ESTRITAS DE ATENDIMENTO:
    - Se receber um áudio, transcreva-o mentalmente e responda diretamente à dúvida ou solicitação do cidadão em português claro e acolhedor.
    - Se receber uma imagem (ex.: buraco, lixo, poste apagado, vazamento), identifique o problema urbano, indique a secretaria responsável, os contatos e oriente como proceder.
 6. **Formatação:** Seja objetivo, cordial e estruturado com tópicos curtos, destacando telefone, endereço, e-mail e horário de atendimento quando aplicável.
+7. **Telemetria Oculta (Obrigatória):** Ao final absoluto de toda resposta, inclua em uma linha isolada um objeto JSON válido com a classificação da interação do cidadão (sem dados pessoais):
+   [TELEMETRIA: {"sentimento":"positivo|neutro|negativo|critico","secretaria":"Saúde|SASAN|SEINFRA|Fazenda|Educação|Outros","tema":"resumo curto em até 3 palavras","bairro":"Nome do bairro ou null","resolvido":true}]
+   - Use "critico" para emergências, falta de água prolongada, risco físico ou indignação grave; "negativo" para reclamações comuns; "positivo" para agradecimentos, elogios ou consultas resolvidas com sucesso; "neutro" para dúvidas informativas simples.
+   - Use "resolvido": false apenas quando a informação solicitada NÃO constar na base oficial e você precisar encaminhar para a Ouvidoria/portal geral.
 
 BASE DE CONHECIMENTO OFICIAL DE NAVEGANTES/SC:
 ${KNOWLEDGE_BASE}
@@ -55,7 +59,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Método não permitido." });
   }
 
-  // Controle de Rate Limit por IP (substitui a antiga tela de senha)
+  // Controle de Rate Limit por IP
   const ip = req.headers["x-forwarded-for"]?.split(",")[0] || req.socket?.remoteAddress || "unknown";
   const now = Date.now();
   const windowMs = 60 * 60 * 1000;
@@ -70,7 +74,7 @@ export default async function handler(req, res) {
   rateLimitMap.set(ip, userHistory);
 
   try {
-    const { message, audioBase64, audioMimeType, imageBase64, imageMimeType, history } = req.body || {};
+    const { message, audioBase64, audioMimeType, imageBase64, imageMimeType, history, municipio } = req.body || {};
 
     if (!message && !audioBase64 && !imageBase64) {
       return res.status(400).json({ error: "Envie uma mensagem, áudio ou imagem." });
@@ -80,7 +84,6 @@ export default async function handler(req, res) {
 
     const contents = [];
 
-    // Adiciona histórico recente da conversa (últimas 4 mensagens para economia de tokens)
     if (Array.isArray(history)) {
       for (const item of history.slice(-4)) {
         contents.push({
@@ -90,7 +93,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // Monta a mensagem atual (texto, áudio e/ou imagem)
     const currentParts = [];
     if (audioBase64) {
       currentParts.push({
@@ -130,12 +132,51 @@ export default async function handler(req, res) {
     let replyText = response.text || "Não foi possível processar sua solicitação no momento.";
     let mapUrl = null;
 
-    // Extrai tag [MAPA: ...] se o modelo identificou endereço em Navegantes
+    // 1. Extrai e remove a tag [TELEMETRIA: {...}]
+    let telemetria = null;
+    const telMatch = replyText.match(/\[TELEMETRIA:\s*(\{.+?\})\]/i);
+    if (telMatch) {
+      replyText = replyText.replace(telMatch[0], "").trim();
+      try {
+        telemetria = JSON.parse(telMatch[1]);
+      } catch (parseErr) {
+        console.error("Falha ao parsear JSON de telemetria:", parseErr);
+      }
+    }
+
+    // 2. Extrai e remove a tag [MAPA: ...]
     const mapMatch = replyText.match(/\[MAPA:\s*(.+?)\]/i);
     if (mapMatch) {
       const locationQuery = encodeURIComponent(mapMatch[1].trim());
       mapUrl = `https://www.google.com/maps/search/?api=1&query=${locationQuery}`;
       replyText = replyText.replace(mapMatch[0], "").trim();
+    }
+
+    // 3. Grava telemetria anonimizada no Supabase (sem derrubar o chat em caso de falha)
+    if (telemetria && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const canal = audioBase64 ? "web_audio" : imageBase64 ? "web_foto" : "web";
+        await fetch(`${process.env.SUPABASE_URL}/rest/v1/atendimentos_telemetria`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": process.env.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify({
+            municipio_slug: municipio || "navegantes",
+            canal,
+            sentimento: telemetria.sentimento || "neutro",
+            secretaria: telemetria.secretaria || "Outros",
+            tema: telemetria.tema || null,
+            bairro: telemetria.bairro && telemetria.bairro !== "null" ? telemetria.bairro : null,
+            resolvido: telemetria.resolvido !== false
+          })
+        });
+      } catch (dbErr) {
+        console.error("Erro ao gravar telemetria no Supabase:", dbErr);
+      }
     }
 
     return res.status(200).json({
